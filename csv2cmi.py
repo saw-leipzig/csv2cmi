@@ -224,9 +224,7 @@ class CMI:
                             try:
                                 viafrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + "/rdf.xml"))
                             except urllib.error.HTTPError:
-                                logs.error(
-                                    "Authority file not found for %sID in line %s", name_string, table.line_num
-                                )
+                                logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
                                 logs.error("Failed to reach VIAF (%s)", str(connection_issue.reason))
                             else:
@@ -256,9 +254,7 @@ class CMI:
                             try:
                                 gndrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + "/about/lds.rdf"))
                             except urllib.error.HTTPError:
-                                logs.error(
-                                    "Authority file not found for %sID in line %s", name_string, table.line_num
-                                )
+                                logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
                                 logs.error("Failed to reach GND (%s)", str(connection_issue.reason))
                             except UnicodeEncodeError:
@@ -294,9 +290,7 @@ class CMI:
                             try:
                                 locrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + ".rdf"))
                             except urllib.error.HTTPError:
-                                logs.error(
-                                    "Authority file not found for %sID in line %s", name_string, table.line_num
-                                )
+                                logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
                                 logs.error("Failed to reach LOC (%s)", str(connection_issue.reason))
                             else:
@@ -559,9 +553,12 @@ if __name__ == "__main__":
 
     # set type of edition
     edition_type = "print"
-    if ("Edition" in config) and ("type" in config["Edition"]):
-        if config.get("Edition", "type") in ["print", "hybrid", "online"]:
-            edition_type = config.get("Edition", "type")
+    if (
+        ("Edition" in config)
+        and ("type" in config["Edition"])
+        and config.get("Edition", "type") in ["print", "hybrid", "online"]
+    ):
+        edition_type = config.get("Edition", "type")
 
     # set extra delimiter
     if not subdlm:
@@ -647,11 +644,10 @@ if __name__ == "__main__":
                 ref = SubElement(source, "ref")
                 ref.set("type", "https://lod.academy/cmif/vocab/terms#isEditionOf")
                 ref.set("target", letter["sourceID"].strip())
-            if args.notes:
-                if ("note" in table.fieldnames) and letter["note"]:
-                    note = SubElement(entry, "note")
-                    note.set("xml:id", cmi_object.generate_id("note"))
-                    note.text = str(letter["note"])
+            if args.notes and ("note" in table.fieldnames) and letter["note"]:
+                note = SubElement(entry, "note")
+                note.set("xml:id", cmi_object.generate_id("note"))
+                note.text = str(letter["note"])
             if entry.find("*") is not None:
                 cmi_object.profile_desc.append(entry)
 
