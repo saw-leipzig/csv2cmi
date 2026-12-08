@@ -12,7 +12,6 @@ __version__ = "3.0.0-beta"
 
 import argparse
 import configparser
-import logging
 import random
 import string
 import sys
@@ -27,8 +26,8 @@ from uuid import UUID
 from xml.etree.ElementTree import Comment, Element, ElementTree, SubElement, tostring
 
 # define log output
-logging.basicConfig(format="%(levelname)s: %(message)s")
-logs = logging.getLogger()
+logs.basicConfig(format="%(levelname)s: %(message)s")
+logs = logs.getLogger(__name__)
 
 # define namespace
 RDF_NS = {"rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
@@ -145,7 +144,7 @@ class CMI:
             else:
                 SubElement(tei_title_stmt, "editor").text = entity
         if len(list(tei_title_stmt)) == 1:
-            logging.warning("Editor missing")
+            logs.warning("Editor missing")
             SubElement(tei_title_stmt, "editor")
         # publication statement
         tei_publication_stmt = self.file_desc.find("publicationStmt")
@@ -209,7 +208,7 @@ class CMI:
                         not str(person_ids[index].strip()).startswith("http")
                         and str(person_ids[index].strip())[:-2].isdigit()
                     ):
-                        logging.debug("Assigning ID %s to GND", str(person_ids[index].strip()))
+                        logs.debug("Assigning ID %s to GND", str(person_ids[index].strip()))
                         authority_file_uri = "https://d-nb.info/gnd/" + str(person_ids[index].strip())
                     else:
                         authority_file_uri = str(person_ids[index].strip())
@@ -223,11 +222,11 @@ class CMI:
                             try:
                                 viafrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + "/rdf.xml"))
                             except urllib.error.HTTPError:
-                                logging.error(
+                                logs.error(
                                     "Authority file not found for %sID in line %s", name_string, table.line_num
                                 )
                             except urllib.error.URLError as connection_issue:
-                                logging.error("Failed to reach VIAF (%s)", str(connection_issue.reason))
+                                logs.error("Failed to reach VIAF (%s)", str(connection_issue.reason))
                             else:
                                 viafrdf_root = viafrdf.getroot()
                                 if (
@@ -246,7 +245,7 @@ class CMI:
                                 ):
                                     correspondent = Element("persName")
                                 else:
-                                    logging.warning(
+                                    logs.warning(
                                         "%sID in line %s links to unprocessable authority file",
                                         name_string,
                                         table.line_num,
@@ -255,13 +254,13 @@ class CMI:
                             try:
                                 gndrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + "/about/lds.rdf"))
                             except urllib.error.HTTPError:
-                                logging.error(
+                                logs.error(
                                     "Authority file not found for %sID in line %s", name_string, table.line_num
                                 )
                             except urllib.error.URLError as connection_issue:
-                                logging.error("Failed to reach GND (%s)", str(connection_issue.reason))
+                                logs.error("Failed to reach GND (%s)", str(connection_issue.reason))
                             except UnicodeEncodeError:
-                                logging.error("Failed to encode %s", authority_file_uri)
+                                logs.error("Failed to encode %s", authority_file_uri)
                             else:
                                 corporatelike = ("Corporate", "Company", "ReligiousAdministrativeUnit")
                                 personlike = ("DifferentiatedPerson", "Royal", "Family", "Legendary")
@@ -271,7 +270,7 @@ class CMI:
                                     urllib.parse.urlparse(authority_file_uri).path
                                     != urllib.parse.urlparse(current_id).path
                                 ):
-                                    logging.info("%s returns new ID %s", authority_file_uri, current_id)
+                                    logs.info("%s returns new ID %s", authority_file_uri, current_id)
                                 rdftype = gndrdf_root.find(".//rdf:type", RDF_NS).get(
                                     "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}resource"
                                 )
@@ -282,22 +281,22 @@ class CMI:
                                 else:
                                     authority_file_uri = ""
                                     if "UndifferentiatedPerson" in rdftype:
-                                        logging.warning(
+                                        logs.warning(
                                             "%sID in line %s links to undifferentiated Person",
                                             name_string,
                                             table.line_num,
                                         )
                                     else:
-                                        logging.error("%sID in line %s has wrong rdf:type", name_string, table.line_num)
+                                        logs.error("%sID in line %s has wrong rdf:type", name_string, table.line_num)
                         elif "loc" in authority_file_uri:
                             try:
                                 locrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + ".rdf"))
                             except urllib.error.HTTPError:
-                                logging.error(
+                                logs.error(
                                     "Authority file not found for %sID in line %s", name_string, table.line_num
                                 )
                             except urllib.error.URLError as connection_issue:
-                                logging.error("Failed to reach LOC (%s)", str(connection_issue.reason))
+                                logs.error("Failed to reach LOC (%s)", str(connection_issue.reason))
                             else:
                                 locrdf_root = locrdf.getroot()
                                 if (
@@ -317,26 +316,26 @@ class CMI:
                                 ):
                                     correspondent = Element("persName")
                                 else:
-                                    logging.warning(
+                                    logs.warning(
                                         "%sID in line %s links to unprocessable authority file",
                                         name_string,
                                         table.line_num,
                                     )
                         else:
                             authority_file_uri = ""
-                            logging.error("No proper authority record in line %s for %s", table.line_num, name_string)
+                            logs.error("No proper authority record in line %s for %s", table.line_num, name_string)
                     if authority_file_uri:
                         correspondent.set("ref", authority_file_uri)
                 else:
-                    logging.debug('ID for "%s" missing in line %s', person, table.line_num)
+                    logs.debug('ID for "%s" missing in line %s', person, table.line_num)
                 if person.startswith("[") and person.endswith("]"):
                     correspondent.set("evidence", "conjecture")
                     person = person[1:-1]
-                    logging.info("Added @evidence to <%s> from line %s", correspondent.tag, table.line_num)
+                    logs.info("Added @evidence to <%s> from line %s", correspondent.tag, table.line_num)
                 if person.endswith("?"):
                     correspondent.set("cert", "low")
                     person = person[:-1]
-                    logging.info("Added @cert to <%s> from line %s", correspondent.tag, table.line_num)
+                    logs.info("Added @cert to <%s> from line %s", correspondent.tag, table.line_num)
                 correspondent.text = person
                 correspondent_list.append(correspondent)
         return correspondent_list
@@ -411,7 +410,7 @@ class CMI:
         if tei_date.attrib:
             if normalized_date != date_string:
                 tei_date.set("cert", "low")
-                logging.info("Added @cert to <date> from line %s", table.line_num)
+                logs.info("Added @cert to <date> from line %s", table.line_num)
             return tei_date
         raise ValueError(f'unable to parse "{date_string}" as TEI date')
 
@@ -424,23 +423,23 @@ class CMI:
             place_name.set("evidence", "conjecture")
             place_name_text = place_name_text[1:-1]
             if "table" in globals():
-                logging.info("Added @evidence to <placeName> from line %s", table.line_num)
+                logs.info("Added @evidence to <placeName> from line %s", table.line_num)
             else:
-                logging.info("Added @evidence to <placeName>")
+                logs.info("Added @evidence to <placeName>")
         if place_name_text.endswith("?"):
             place_name.set("cert", "low")
             place_name_text = place_name_text[:-1]
             if "table" in globals():
-                logging.info("Added @cert to <placeName> from line %s", table.line_num)
+                logs.info("Added @cert to <placeName> from line %s", table.line_num)
             else:
-                logging.info("Added @cert to <placeName>")
+                logs.info("Added @cert to <placeName>")
         place_name.text = str(place_name_text)
         if geonames_uri:
             geonames_uri = geonames_uri.strip()
             if "www.geonames.org" in geonames_uri:
                 place_name.set("ref", str(geonames_uri))
             else:
-                logging.warning('"%s" is a non-standard GeoNames ID', geonames_uri)
+                logs.warning('"%s" is a non-standard GeoNames ID', geonames_uri)
         return place_name
 
     @staticmethod
@@ -467,7 +466,7 @@ class CMI:
         except (KeyError, TypeError):
             pass
         except ValueError:
-            logging.warning("Could not parse %sDate in line %s", correspondent, table.line_num)
+            logs.warning("Could not parse %sDate in line %s", correspondent, table.line_num)
         else:
             if correspDate is None:
                 correspDate = Element("date")
@@ -499,7 +498,7 @@ class CMI:
                 bibl.text = edition_title
                 bibl.set("type", edition_type)
             except configparser.NoOptionError:
-                logging.warning("Incomplete section %s in ini file. Title and type option must be set.", editionKey)
+                logs.warning("Incomplete section %s in ini file. Title and type option must be set.", editionKey)
             except configparser.NoSectionError:
                 # if there is no matching section, we assume that there shouldn't be one
                 pass
@@ -511,7 +510,7 @@ class CMI:
             tree.write(file_name, encoding="utf-8", xml_declaration=True, method="xml")
             print(f"CMI file written to {file_name}")
         except PermissionError:
-            logging.error("Could not save the file due to insufficient permission")
+            logs.error("Could not save the file due to insufficient permission")
             sys.exit(1)
 
 
@@ -527,7 +526,7 @@ if __name__ == "__main__":
         if len(args.extra_delimiter) == 1:
             subdlm = args.extra_delimiter
         else:
-            logging.error("Delimiter has to be a single character")
+            logs.error("Delimiter has to be a single character")
             sys.exit(1)
     else:
         subdlm = None
@@ -535,7 +534,7 @@ if __name__ == "__main__":
     # simple test for file
     letters_csv = Path(args.filename)
     if not letters_csv.exists():
-        logging.error("File not found")
+        logs.error("File not found")
         sys.exit(1)
 
     cmi_object = CMI()
@@ -550,11 +549,11 @@ if __name__ == "__main__":
     INI_FILE = "csv2cmi.ini"
     try:
         config.read_file(open(Path(letters_csv.parent, INI_FILE), encoding="utf-8"))
-    except IOError:
+    except OSError:
         try:
             config.read_file(open(INI_FILE, encoding="utf-8"))
-        except IOError:
-            logging.error("No configuration file found")
+        except OSError:
+            logs.error("No configuration file found")
 
     # set type of edition
     edition_type = "print"
@@ -567,7 +566,7 @@ if __name__ == "__main__":
         try:
             subdlm = config.get("Project", "extra-delimiter")
             if len(subdlm) > 1:
-                logging.error("Delimiter has to be a single character")
+                logs.error("Delimiter has to be a single character")
                 sys.exit(1)
         except configparser.NoOptionError:
             pass
@@ -579,9 +578,9 @@ if __name__ == "__main__":
     with open(letters_csv, "rt", encoding="utf-8") as letters_table:
         # global table
         table = DictReader(letters_table)
-        logging.debug("Recognized columns: %s", table.fieldnames)
+        logs.debug("Recognized columns: %s", table.fieldnames)
         if not ("sender" in table.fieldnames and "addressee" in table.fieldnames):
-            logging.error("No sender/addressee field in table")
+            logs.error("No sender/addressee field in table")
             sys.exit(1)
         editions = []
         edition_ids = []
@@ -590,7 +589,7 @@ if __name__ == "__main__":
                 edition = config.get("Edition", "title")
             except configparser.Error:
                 edition = ""
-                logging.warning("No edition stated. Please set manually.")
+                logs.warning("No edition stated. Please set manually.")
             finally:
                 random.seed(edition)
                 edition_id = cmi_object.add_edition(edition, bibl_type=edition_type)
@@ -621,7 +620,7 @@ if __name__ == "__main__":
                 entry.set("source", "#" + " #".join(edition_ids))
             if "key" in table.fieldnames and letter["key"]:
                 if not edition:
-                    logging.error("Key without edition in line %s", table.line_num)
+                    logs.error("Key without edition in line %s", table.line_num)
                 else:
                     if str(letter["key"]).startswith("http"):
                         entry.set("ref", str(letter["key"]).strip())
@@ -637,7 +636,7 @@ if __name__ == "__main__":
                     action = cmi_object.create_corresp_action(correnspondent=correnspondent, letter=letter)
                     entry.append(action)
                 else:
-                    logging.info("No information on %s in line %s", correnspondent, table.line_num)
+                    logs.info("No information on %s in line %s", correnspondent, table.line_num)
 
             entry.set("xml:id", cmi_object.generate_id("letter"))
             if ("sourceID" in table.fieldnames) and letter["sourceID"]:
