@@ -20,16 +20,11 @@ import urllib.request
 from csv import DictReader
 from datetime import datetime
 from email.utils import parseaddr
+from enum import StrEnum
 from pathlib import Path
 from secrets import token_hex
-from typing import Optional
 from uuid import UUID
 from xml.etree.ElementTree import Comment, Element, ElementTree, SubElement, tostring
-
-if sys.version_info >= (3, 11):
-    from enum import StrEnum
-else:
-    from backports.strenum import StrEnum
 
 # define log output
 logging.basicConfig(format="%(levelname)s: %(message)s")
@@ -178,7 +173,7 @@ class CMI:
         self.source_desc.append(tei_bibl)
         return tei_bibl.get("xml:id")
 
-    def get_id_by_title(self, title: str) -> Optional[str]:
+    def get_id_by_title(self, title: str) -> str | None:
         """Get the ID for an edition by title."""
         for bibliographic_entry in self.source_desc.findall("bibl"):
             if title == bibliographic_entry.text:
@@ -371,7 +366,7 @@ class CMI:
         return action
 
     @staticmethod
-    def create_date(date_string: Optional[str]) -> Optional[Element]:
+    def create_date(date_string: str | None) -> Element | None:
         """Convert an EDTF date into a proper TEI element."""
         # normalize date
         normalized_date = date_string.translate(date_string.maketrans("", "", "?~%"))
@@ -421,7 +416,7 @@ class CMI:
         raise ValueError(f'unable to parse "{date_string}" as TEI date')
 
     @staticmethod
-    def create_place_name(place_name_text: str, geonames_uri: Optional[str] = None) -> Element:
+    def create_place_name(place_name_text: str, geonames_uri: str | None = None) -> Element:
         """Create a placeName element."""
         place_name = Element("placeName")
         place_name_text = place_name_text.strip()
@@ -464,7 +459,7 @@ class CMI:
             return CMI.generate_uuid()
         return generated_uuid
 
-    def process_date(self, letter: dict, correspondent: Correspondents) -> Optional[Element]:
+    def process_date(self, letter: dict, correspondent: Correspondents) -> Element | None:
         """Process date."""
         correspDate = Element("date")
         try:
