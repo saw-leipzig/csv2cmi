@@ -338,6 +338,10 @@ class CMI:
                     correspondent.set("evidence", "conjecture")
                     person = person[1:-1]
                     logging.info("Added @evidence to <%s> from line %s", correspondent.tag, table.line_num)
+                if person.endswith("?"):
+                    correspondent.set("cert", "low")
+                    person = person[:-1]
+                    logging.info("Added @cert to <%s> from line %s", correspondent.tag, table.line_num)
                 correspondent.text = person
                 correspondent_list.append(correspondent)
         return correspondent_list
@@ -424,7 +428,17 @@ class CMI:
         if place_name_text.startswith("[") and place_name_text.endswith("]"):
             place_name.set("evidence", "conjecture")
             place_name_text = place_name_text[1:-1]
-            logging.info("Added @evidence to <placeName> from line %s", table.line_num)
+            if "table" in globals():
+                logging.info("Added @evidence to <placeName> from line %s", table.line_num)
+            else:
+                logging.info("Added @evidence to <placeName>")
+        if place_name_text.endswith("?"):
+            place_name.set("cert", "low")
+            place_name_text = place_name_text[:-1]
+            if "table" in globals():
+                logging.info("Added @cert to <placeName> from line %s", table.line_num)
+            else:
+                logging.info("Added @cert to <placeName>")
         place_name.text = str(place_name_text)
         if geonames_uri:
             geonames_uri = geonames_uri.strip()
