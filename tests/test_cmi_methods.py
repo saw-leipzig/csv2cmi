@@ -31,6 +31,22 @@ def test_create_place_name_with_uri():
     assert tei_placename.text == "Mokhdān"
 
 
+def test_create_place_name_uncertain():
+    tei_placename = CMI.create_place_name("Berlin?")
+    assert tei_placename.tag == "placeName"
+    assert tei_placename.attrib["cert"] == "low"
+    assert "evidence" not in tei_placename.attrib
+    assert tei_placename.text == "Berlin"
+
+
+def test_create_place_name_conjecture_and_uncertain():
+    tei_placename = CMI.create_place_name("[Berlin?]")
+    assert tei_placename.tag == "placeName"
+    assert tei_placename.attrib["evidence"] == "conjecture"
+    assert tei_placename.attrib["cert"] == "low"
+    assert tei_placename.text == "Berlin"
+
+
 def test_generate_id_and_uuid():
     id1 = CMI.generate_id("test")
     id2 = CMI.generate_id("test")

@@ -34,3 +34,42 @@ def test_missing_file(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(sys, "argv", sys_argv)
     with pytest.raises(SystemExit):
         runpy.run_module("csv2cmi", run_name="__main__")
+
+
+def test_cert_for_persons_and_places(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    csv_input = tmp_path / "cert.csv"
+    csv_input.write_text(
+        "sender,senderPlace,addressee,addresseePlace,edition\n"
+        '"Max Mustermann?",Berlin?,"[Erika Mustermann?]","[Leipzig?]",Test Edition\n',
+        encoding="utf-8",
+    )
+    output_file = tmp_path / "cert.xml"
+    monkeypatch.setattr(sys, "argv", ["csv2cmi.py", str(csv_input), "-o", str(output_file)])
+    runpy.run_module("csv2cmi", run_name="__main__")
+
+    ns = {"tei": "http://www.tei-c.org/ns/1.0"}
+    root = parse(output_file).getroot()
+    sent_person = root.find(".//tei:correspAction[@type='sent']/tei:persName", ns)
+    sent_place = root.find(".//tei:correspAction[@type='sent']/tei:placeName", ns)
+    recv_person = root.find(".//tei:correspAction[@type='received']/tei:persName", ns)
+    recv_place = root.find(".//tei:correspAction[@type='received']/tei:placeName", ns)
+
+    assert sent_person is not None
+    assert sent_person.text == "Max Mustermann"
+    assert sent_person.attrib.get("cert") == "low"
+    assert "evidence" not in sent_person.attrib
+
+    assert sent_place is not None
+    assert sent_place.text == "Berlin"
+    assert sent_place.attrib.get("cert") == "low"
+    assert "evidence" not in sent_place.attrib
+
+    assert recv_person is not None
+    assert recv_person.text == "Erika Mustermann"
+    assert recv_person.attrib.get("evidence") == "conjecture"
+    assert recv_person.attrib.get("cert") == "low"
+
+    assert recv_place is not None
+    assert recv_place.text == "Leipzig"
+    assert recv_place.attrib.get("evidence") == "conjecture"
+    assert recv_place.attrib.get("cert") == "low"
