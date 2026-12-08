@@ -20,6 +20,9 @@ classifiers = [
 ]
 keywords = ["TEI", "CSV", "CMIF", "digital humanities", "correspondence"]
 
+[project.optional-dependencies]
+dev = ["pytest"]
+
 [tool.ruff]
 line-length = 120
 
@@ -28,3 +31,10 @@ py-modules = ["csv2cmi"]
 
 [tool.setuptools.dynamic]
 version = {attr = "csv2cmi.__version__"}
+
+[tool.pytest]
+minversion = "9.0"
+addopts = ["-ra", "-q"]
+testpaths = [
+    "tests",
+]

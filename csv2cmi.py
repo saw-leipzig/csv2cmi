@@ -13,6 +13,7 @@ __version__ = "3.0.0-beta"
 
 import argparse
 import configparser
+import logging
 import random
 import string
 import sys
@@ -27,8 +28,8 @@ from uuid import UUID
 from xml.etree.ElementTree import Comment, Element, ElementTree, SubElement, tostring
 
 # define log output
-logs.basicConfig(format="%(levelname)s: %(message)s")
-logs = logs.getLogger(__name__)
+logging.basicConfig(format="%(levelname)s: %(message)s")
+logs = logging.getLogger(__name__)
 
 # define namespace
 RDF_NS = {"rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
