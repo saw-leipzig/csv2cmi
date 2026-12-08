@@ -550,10 +550,10 @@ if __name__ == "__main__":
 
     INI_FILE = "csv2cmi.ini"
     try:
-        config.read_file(open(Path(letters_csv.parent, INI_FILE), encoding="utf-8"))
+        config.read(letters_csv.parent / INI_FILE, encoding="utf-8")
     except OSError:
         try:
-            config.read_file(open(INI_FILE, encoding="utf-8"))
+            config.read(INI_FILE, encoding="utf-8")
         except OSError:
             logs.error("No configuration file found")
 
