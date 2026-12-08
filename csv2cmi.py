@@ -222,7 +222,9 @@ class CMI:
                     else:
                         if "viaf" in authority_file_uri:
                             try:
-                                viafrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + "/rdf.xml"))
+                                req = urllib.request.Request(authority_file_uri, headers={'user-agent': 'curl/7.54.1',      
+                                    'accept': 'application/rdf+xml'})
+                                viafrdf = ElementTree(file=urllib.request.urlopen(req))
                             except urllib.error.HTTPError:
                                 logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
@@ -543,13 +545,12 @@ if __name__ == "__main__":
         config["Project"]["license"] = "CC0-1.0"
 
     INI_FILE = "csv2cmi.ini"
-    try:
+    if ((letters_csv.parent / INI_FILE).exists()):
         config.read(letters_csv.parent / INI_FILE, encoding="utf-8")
-    except OSError:
-        try:
-            config.read(INI_FILE, encoding="utf-8")
-        except OSError:
-            logs.error("No configuration file found")
+    elif Path(INI_FILE).exists():
+        config.read(INI_FILE, encoding="utf-8")
+    else:
+        logs.error("No configuration file found")
 
     # set type of edition
     edition_type = "print"
