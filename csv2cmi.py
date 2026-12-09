@@ -34,6 +34,11 @@ logs = logging.getLogger(__name__)
 # define namespace
 RDF_NS = {"rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
 
+# set http request user agent
+default_header = {
+    "user-agent": "csv2cmi/" + __version__
+}
+
 # define licenses
 LICENSES = {
     "CC-BY-4.0": {
@@ -221,9 +226,9 @@ class CMI:
                         correspondent = Element(processed_correspondent.tag)
                     else:
                         if "viaf" in authority_file_uri:
+                            req = urllib.request.Request(authority_file_uri, headers=default_header)
+                            req.add_header('accept', 'application/rdf+xml')
                             try:
-                                req = urllib.request.Request(authority_file_uri, headers={'user-agent': 'curl/7.54.1',      
-                                    'accept': 'application/rdf+xml'})
                                 viafrdf = ElementTree(file=urllib.request.urlopen(req))
                             except urllib.error.HTTPError:
                                 logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
@@ -253,8 +258,9 @@ class CMI:
                                         table.line_num,
                                     )
                         elif "gnd" in authority_file_uri:
+                            req = urllib.request.Request(authority_file_uri + "/about/lds.rdf", headers=default_header)
                             try:
-                                gndrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + "/about/lds.rdf"))
+                                gndrdf = ElementTree(file=urllib.request.urlopen(req))
                             except urllib.error.HTTPError:
                                 logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
@@ -289,8 +295,9 @@ class CMI:
                                     else:
                                         logs.error("%sID in line %s has wrong rdf:type", name_string, table.line_num)
                         elif "loc" in authority_file_uri:
+                            req = urllib.request.Request(authority_file_uri + ".rdf", headers=default_header)
                             try:
-                                locrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + ".rdf"))
+                                locrdf = ElementTree(file=urllib.request.urlopen(req))
                             except urllib.error.HTTPError:
                                 logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
