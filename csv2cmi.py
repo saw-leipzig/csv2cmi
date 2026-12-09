@@ -238,7 +238,6 @@ class CMI:
                             except ParseError:
                                 logs.error("Failed to parse VIAF authority file for %s", person)
                             else:
-                                logs.info("Parsed VIAF authority file for <%s>", person)
                                 viafrdf_root = viafrdf.getroot()
                                 if (
                                     viafrdf_root.find(
@@ -255,7 +254,6 @@ class CMI:
                                     )
                                     is not None
                                 ):
-                                    logs.info("Tagging <%s> as person", person)
                                     correspondent = Element("persName")
                                 else:
                                     logs.warning(
