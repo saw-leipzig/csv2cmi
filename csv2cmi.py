@@ -25,7 +25,7 @@ from enum import StrEnum
 from pathlib import Path
 from secrets import token_hex
 from uuid import UUID
-from xml.etree.ElementTree import Comment, Element, ElementTree, SubElement, tostring
+from xml.etree.ElementTree import Comment, Element, ElementTree, SubElement, tostring, ParseError
 
 # define log output
 logging.basicConfig(format="%(levelname)s: %(message)s")
@@ -229,12 +229,16 @@ class CMI:
                             req = urllib.request.Request(authority_file_uri, headers=default_header)
                             req.add_header('accept', 'application/rdf+xml')
                             try:
+                                logs.info("Querying <%s>", authority_file_uri)
                                 viafrdf = ElementTree(file=urllib.request.urlopen(req))
                             except urllib.error.HTTPError:
                                 logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
                                 logs.error("Failed to reach VIAF (%s)", str(connection_issue.reason))
+                            except ParseError:
+                                logs.error("Failed to parse VIAF authority file for %s", person)
                             else:
+                                logs.info("Parsed VIAF authority file for <%s>", person)
                                 viafrdf_root = viafrdf.getroot()
                                 if (
                                     viafrdf_root.find(
@@ -243,6 +247,7 @@ class CMI:
                                     )
                                     is not None
                                 ):
+                                    logs.info("Tagging <%s> as organization", person)
                                     correspondent = Element("orgName")
                                 elif (
                                     viafrdf_root.find(
@@ -250,6 +255,7 @@ class CMI:
                                     )
                                     is not None
                                 ):
+                                    logs.info("Tagging <%s> as person", person)
                                     correspondent = Element("persName")
                                 else:
                                     logs.warning(
@@ -267,6 +273,8 @@ class CMI:
                                 logs.error("Failed to reach GND (%s)", str(connection_issue.reason))
                             except UnicodeEncodeError:
                                 logs.error("Failed to encode %s", authority_file_uri)
+                            except ParseError:
+                                logs.error("Failed to parse GND authority file for %s", person)
                             else:
                                 corporatelike = ("Corporate", "Company", "ReligiousAdministrativeUnit")
                                 personlike = ("DifferentiatedPerson", "Royal", "Family", "Legendary")
@@ -302,6 +310,8 @@ class CMI:
                                 logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
                                 logs.error("Failed to reach LOC (%s)", str(connection_issue.reason))
+                            except ParseError:
+                                logs.error("Failed to parse LOC authority file for %s", person)
                             else:
                                 locrdf_root = locrdf.getroot()
                                 if (
