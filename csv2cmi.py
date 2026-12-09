@@ -25,7 +25,7 @@ from enum import StrEnum
 from pathlib import Path
 from secrets import token_hex
 from uuid import UUID
-from xml.etree.ElementTree import Comment, Element, ElementTree, SubElement, tostring
+from xml.etree.ElementTree import Comment, Element, ElementTree, ParseError, SubElement, tostring
 
 # define log output
 logging.basicConfig(format="%(levelname)s: %(message)s")
@@ -33,6 +33,11 @@ logs = logging.getLogger(__name__)
 
 # define namespace
 RDF_NS = {"rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
+
+# set http request user agent
+default_header = {
+    "user-agent": "csv2cmi/" + __version__
+}
 
 # define licenses
 LICENSES = {
@@ -221,12 +226,17 @@ class CMI:
                         correspondent = Element(processed_correspondent.tag)
                     else:
                         if "viaf" in authority_file_uri:
+                            req = urllib.request.Request(authority_file_uri, headers=default_header)
+                            req.add_header('accept', 'application/rdf+xml')
                             try:
-                                viafrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + "/rdf.xml"))
+                                logs.info("Querying <%s>", authority_file_uri)
+                                viafrdf = ElementTree(file=urllib.request.urlopen(req))
                             except urllib.error.HTTPError:
                                 logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
                                 logs.error("Failed to reach VIAF (%s)", str(connection_issue.reason))
+                            except ParseError:
+                                logs.error("Failed to parse VIAF authority file for %s", person)
                             else:
                                 viafrdf_root = viafrdf.getroot()
                                 if (
@@ -236,6 +246,7 @@ class CMI:
                                     )
                                     is not None
                                 ):
+                                    logs.info("Tagging <%s> as organization", person)
                                     correspondent = Element("orgName")
                                 elif (
                                     viafrdf_root.find(
@@ -251,14 +262,17 @@ class CMI:
                                         table.line_num,
                                     )
                         elif "gnd" in authority_file_uri:
+                            req = urllib.request.Request(authority_file_uri + "/about/lds.rdf", headers=default_header)
                             try:
-                                gndrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + "/about/lds.rdf"))
+                                gndrdf = ElementTree(file=urllib.request.urlopen(req))
                             except urllib.error.HTTPError:
                                 logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
                                 logs.error("Failed to reach GND (%s)", str(connection_issue.reason))
                             except UnicodeEncodeError:
                                 logs.error("Failed to encode %s", authority_file_uri)
+                            except ParseError:
+                                logs.error("Failed to parse GND authority file for %s", person)
                             else:
                                 corporatelike = ("Corporate", "Company", "ReligiousAdministrativeUnit")
                                 personlike = ("DifferentiatedPerson", "Royal", "Family", "Legendary")
@@ -287,12 +301,15 @@ class CMI:
                                     else:
                                         logs.error("%sID in line %s has wrong rdf:type", name_string, table.line_num)
                         elif "loc" in authority_file_uri:
+                            req = urllib.request.Request(authority_file_uri + ".rdf", headers=default_header)
                             try:
-                                locrdf = ElementTree(file=urllib.request.urlopen(authority_file_uri + ".rdf"))
+                                locrdf = ElementTree(file=urllib.request.urlopen(req))
                             except urllib.error.HTTPError:
                                 logs.error("Authority file not found for %sID in line %s", name_string, table.line_num)
                             except urllib.error.URLError as connection_issue:
                                 logs.error("Failed to reach LOC (%s)", str(connection_issue.reason))
+                            except ParseError:
+                                logs.error("Failed to parse LOC authority file for %s", person)
                             else:
                                 locrdf_root = locrdf.getroot()
                                 if (
@@ -543,13 +560,12 @@ if __name__ == "__main__":
         config["Project"]["license"] = "CC0-1.0"
 
     INI_FILE = "csv2cmi.ini"
-    try:
+    if ((letters_csv.parent / INI_FILE).exists()):
         config.read(letters_csv.parent / INI_FILE, encoding="utf-8")
-    except OSError:
-        try:
-            config.read(INI_FILE, encoding="utf-8")
-        except OSError:
-            logs.error("No configuration file found")
+    elif Path(INI_FILE).exists():
+        config.read(INI_FILE, encoding="utf-8")
+    else:
+        logs.error("No configuration file found")
 
     # set type of edition
     edition_type = "print"
