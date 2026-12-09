@@ -35,9 +35,7 @@ logs = logging.getLogger(__name__)
 RDF_NS = {"rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
 
 # set http request user agent
-default_header = {
-    "user-agent": "csv2cmi/" + __version__
-}
+default_header = {"user-agent": "csv2cmi/" + __version__}
 
 # define licenses
 LICENSES = {
@@ -227,7 +225,7 @@ class CMI:
                     else:
                         if "viaf" in authority_file_uri:
                             req = urllib.request.Request(authority_file_uri, headers=default_header)
-                            req.add_header('accept', 'application/rdf+xml')
+                            req.add_header("accept", "application/rdf+xml")
                             try:
                                 logs.info("Querying <%s>", authority_file_uri)
                                 viafrdf = ElementTree(file=urllib.request.urlopen(req))
@@ -560,7 +558,7 @@ if __name__ == "__main__":
         config["Project"]["license"] = "CC0-1.0"
 
     INI_FILE = "csv2cmi.ini"
-    if ((letters_csv.parent / INI_FILE).exists()):
+    if (letters_csv.parent / INI_FILE).exists():
         config.read(letters_csv.parent / INI_FILE, encoding="utf-8")
     elif Path(INI_FILE).exists():
         config.read(INI_FILE, encoding="utf-8")
