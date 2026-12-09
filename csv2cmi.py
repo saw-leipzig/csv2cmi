@@ -25,7 +25,7 @@ from enum import StrEnum
 from pathlib import Path
 from secrets import token_hex
 from uuid import UUID
-from xml.etree.ElementTree import Comment, Element, ElementTree, SubElement, tostring, ParseError
+from xml.etree.ElementTree import Comment, Element, ElementTree, ParseError, SubElement, tostring
 
 # define log output
 logging.basicConfig(format="%(levelname)s: %(message)s")
